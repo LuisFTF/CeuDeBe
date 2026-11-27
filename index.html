@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Um céu só pra você 💫</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0a1f;--fg:#fff4f8;--soft:#c9b8e8;--pink:#ff5c8a;--gold:#ffd86b;--card:rgba(255,255,255,.08);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse at 50% 120%,#3a1456,var(--bg) 70%);color:var(--fg);font-family:Georgia,'Times New Roman',serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:18px}
+.screen.on{display:flex;animation:in .8s ease}
+@keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+h1{font-size:clamp(2rem,7vw,3.4rem);margin:0;font-weight:400}
+h1 em{color:var(--pink)}
+p{margin:0;color:var(--soft);font-size:clamp(1rem,3.5vw,1.25rem);max-width:30em;line-height:1.5}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:14px 32px;font-size:1.1rem;color:#fff;background:linear-gradient(135deg,var(--pink),#b04bff);box-shadow:0 6px 24px rgba(255,92,138,.4);transition:transform .2s}
+button:hover{transform:scale(1.06)}
+.star{position:absolute;font-size:2.1rem;background:none;box-shadow:none;padding:6px;color:var(--gold);animation:tw 2.4s ease-in-out infinite;filter:drop-shadow(0 0 8px var(--gold))}
+.star.done{color:var(--pink);filter:drop-shadow(0 0 8px var(--pink));animation:none}
+@keyframes tw{50%{transform:scale(1.3);opacity:.6}}
+#card{position:fixed;left:50%;bottom:calc(18% + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(88vw,420px);background:var(--card);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:18px 20px;font-size:1.1rem;line-height:1.5;opacity:0;pointer-events:none;transition:opacity .4s;z-index:5}
+#card.show{opacity:1}
+#count{font-size:.95rem;color:var(--soft)}
+.time{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.time div{background:var(--card);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:14px 16px;min-width:76px}
+.time b{display:block;font-size:2rem;color:var(--gold);font-weight:400}
+.time span{font-size:.8rem;color:var(--soft)}
+.row{display:flex;gap:18px;align-items:center;justify-content:center;flex-wrap:wrap;min-height:90px}
+#no{background:#3a3560;box-shadow:none}
+#no.run{position:fixed}
+.heart{position:fixed;top:-30px;pointer-events:none;animation:fall linear forwards;z-index:9}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+
+<section class="screen on" id="s0">
+  <div style="font-size:3rem">🌙</div>
+  <h1>Oi, <em>Be</em></h1>
+  <p>Eu criei um cantinho do universo só pra você. Tem estrelas, e cada uma guarda um segredo meu.</p>
+  <button id="go">Entrar no céu ✨</button>
+</section>
+
+<section class="screen" id="s1">
+  <h1 style="position:absolute;top:calc(8% + env(safe-area-inset-top,0px))">Toque nas estrelas</h1>
+  <div id="count">0 de 6 descobertas</div>
+  <div id="field" style="position:absolute;inset:0"></div>
+  <button id="n1" style="display:none;position:absolute;bottom:calc(6% + env(safe-area-inset-bottom,0px))">Continuar 💫</button>
+</section>
+
+<section class="screen" id="s2">
+  <h1>Nosso tempo juntos</h1>
+  <div class="time" id="time"></div>
+  <p>E eu quero que esses números nunca parem de crescer.</p>
+  <button id="n2">Tem mais uma coisa…</button>
+</section>
+
+<section class="screen" id="s3">
+  <h1>Be, você quer continuar sendo <em>minha</em> pra sempre?</h1>
+  <div class="row"><button id="yes">Sim 💖</button><button id="no">Não</button></div>
+</section>
+
+<section class="screen" id="s4">
+  <div style="font-size:3.4rem">💖</div>
+  <h1>Eu sabia! 😄</h1>
+  <p id="final"></p>
+  <button id="again">Ver as estrelas de novo</button>
+</section>
+
+<div id="card"></div>
+
+<script>
+/* ====== PERSONALIZE AQUI ====== */
+var START = new Date(2024, 0, 1, 20, 0, 0); // data que vocês começaram (ano, mês-1, dia, hora)
+var REASONS = [
+  "O seu sorriso conserta qualquer dia ruim que eu tenha.",
+  "Você me faz querer ser uma pessoa melhor todos os dias.",
+  "Do seu lado, até o silêncio é gostoso.",
+  "Você é forte, inteligente e linda, e nem percebe o quanto.",
+  "Eu amo o jeitinho que só você tem de ser você.",
+  "Com você, qualquer lugar vira casa."
+];
+var FINAL = "Obrigado por existir na minha vida, Be. Eu te amo muito, hoje e em todas as outras vidas. ❤";
+/* ================================ */
+
+var $ = function(id){return document.getElementById(id)};
+function show(n){document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('on')});$('s'+n).classList.add('on')}
+
+/* céu de fundo */
+var cv=$('sky'),cx=cv.getContext('2d'),stars=[];
+function size(){cv.width=innerWidth;cv.height=innerHeight;stars=[];for(var i=0;i<140;i++)stars.push({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.5+.3,p:Math.random()*6})}
+addEventListener('resize',size);size();
+(function draw(t){cx.clearRect(0,0,cv.width,cv.height);stars.forEach(function(s){cx.globalAlpha=.4+.6*Math.abs(Math.sin(t/900+s.p));cx.fillStyle='#fff';cx.beginPath();cx.arc(s.x,s.y,s.r,0,7);cx.fill()});requestAnimationFrame(draw)})(0);
+
+/* estrelas clicáveis */
+var found=0,pos=[[18,28],[72,24],[45,40],[22,58],[76,52],[50,66]];
+function buildStars(){
+  found=0;$('count').textContent='0 de 6 descobertas';$('n1').style.display='none';$('field').innerHTML='';
+  REASONS.forEach(function(r,i){
+    var b=document.createElement('button');b.className='star';b.textContent='★';
+    b.style.left=pos[i][0]+'%';b.style.top=pos[i][1]+'%';b.style.animationDelay=(i*.3)+'s';
+    b.onclick=function(){
+      var c=$('card');c.textContent=r;c.classList.add('show');
+      if(!b.classList.contains('done')){b.classList.add('done');found++;$('count').textContent=found+' de 6 descobertas';if(found==6)$('n1').style.display='block'}
+    };
+    $('field').appendChild(b);
+  });
+}
+$('go').onclick=function(){buildStars();show(1)};
+$('n1').onclick=function(){$('card').classList.remove('show');show(2);tick()};
+
+/* contador */
+function tick(){
+  var d=Math.max(0,Date.now()-START),D=Math.floor(d/864e5),H=Math.floor(d/36e5)%24,M=Math.floor(d/6e4)%60,S=Math.floor(d/1e3)%60;
+  $('time').innerHTML=[[D,'dias'],[H,'horas'],[M,'min'],[S,'seg']].map(function(x){return '<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>'}).join('');
+}
+setInterval(function(){if($('s2').classList.contains('on'))tick()},1000);
+$('n2').onclick=function(){show(3)};
+
+/* botão "Não" que foge */
+var no=$('no'),scale=1;
+function run(e){
+  if(e)e.preventDefault();
+  no.classList.add('run');
+  no.style.left=Math.random()*(innerWidth-no.offsetWidth-20)+10+'px';
+  no.style.top=Math.random()*(innerHeight-no.offsetHeight-20)+10+'px';
+  scale+=.12;$('yes').style.transform='scale('+scale+')';
+}
+no.addEventListener('mouseenter',run);no.addEventListener('touchstart',run,{passive:false});no.onclick=run;
+
+/* final */
+$('yes').onclick=function(){
+  $('final').textContent=FINAL;show(4);
+  for(var i=0;i<45;i++)setTimeout(function(){
+    var h=document.createElement('div');h.className='heart';h.textContent=['❤','💖','💗','💕'][Math.floor(Math.random()*4)];
+    h.style.left=Math.random()*100+'vw';h.style.fontSize=(16+Math.random()*28)+'px';h.style.animationDuration=(3+Math.random()*3)+'s';
+    document.body.appendChild(h);setTimeout(function(){h.remove()},6500);
+  },i*120);
+};
+$('again').onclick=function(){no.classList.remove('run');no.removeAttribute('style');scale=1;$('yes').style.transform='';buildStars();show(1)};
+</script>
+</body>
+</html>
